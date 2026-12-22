@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     "families",
     "medications",
     "finance",
+    "notifications",
 ]
 
 MIDDLEWARE = [
@@ -106,7 +107,7 @@ SIMPLE_JWT = {
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "OilaOS API",
-    "VERSION": "1.0.0",
+    "VERSION": "1.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
@@ -119,11 +120,19 @@ SMS_BACKEND = env("SMS_BACKEND", default="accounts.sms.ConsoleSMSBackend")
 if not DEBUG and SMS_BACKEND == "accounts.sms.ConsoleSMSBackend":
     raise ImproperlyConfigured("ConsoleSMSBackend OTP kodlarini logga yozadi: faqat DEBUG uchun.")
 
+# FCMPushBackend needs FCM_CREDENTIALS_FILE: the Firebase service account JSON.
+PUSH_BACKEND = env("PUSH_BACKEND", default="notifications.push.ConsolePushBackend")
+FCM_CREDENTIALS_FILE = env("FCM_CREDENTIALS_FILE", default="")
+if PUSH_BACKEND.endswith("FCMPushBackend") and not FCM_CREDENTIALS_FILE:
+    raise ImproperlyConfigured("FCMPushBackend uchun FCM_CREDENTIALS_FILE kerak.")
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
     "handlers": {"console": {"class": "logging.StreamHandler"}},
-    "loggers": {"accounts": {"handlers": ["console"], "level": "INFO"}},
+    "loggers": {
+        name: {"handlers": ["console"], "level": "INFO"} for name in ("accounts", "notifications")
+    },
 }
 
 if not DEBUG:

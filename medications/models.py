@@ -18,6 +18,7 @@ class Medication(models.Model):
     stock_count = models.PositiveIntegerField(null=True, blank=True)
     units_per_dose = models.PositiveSmallIntegerField(default=1)
     low_stock_days = models.PositiveSmallIntegerField(default=3)
+    notify_family = models.BooleanField(default=True)  # tell managers about missed doses
     start_date = models.DateField()
     end_date = models.DateField(null=True, blank=True)
     is_active = models.BooleanField(default=True)

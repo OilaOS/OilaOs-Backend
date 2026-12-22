@@ -8,6 +8,7 @@ api_v1 = [
     path("", include("families.urls")),
     path("", include("medications.urls")),
     path("finance/", include("finance.urls")),
+    path("", include("notifications.urls")),
 ]
 
 urlpatterns = [

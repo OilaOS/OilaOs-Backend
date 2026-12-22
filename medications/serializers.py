@@ -28,6 +28,7 @@ class MedicationSerializer(serializers.ModelSerializer):
             "stock_count",
             "units_per_dose",
             "low_stock_days",
+            "notify_family",
             "start_date",
             "end_date",
             "days_left",
