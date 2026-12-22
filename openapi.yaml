@@ -1,0 +1,1415 @@
+openapi: 3.0.3
+info:
+  title: OilaOS API
+  version: 1.0.0
+paths:
+  /api/v1/auth/logout:
+    post:
+      operationId: v1_auth_logout_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/otp/request:
+    post:
+      operationId: v1_auth_otp_request_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OTPRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OTPRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OTPRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/otp/verify:
+    post:
+      operationId: v1_auth_otp_verify_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OTPVerifyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OTPVerifyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OTPVerifyRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPair'
+          description: ''
+  /api/v1/auth/token/refresh:
+    post:
+      operationId: v1_auth_token_refresh_create
+      description: |-
+        Takes a refresh type JSON web token and returns an access type JSON web
+        token if the refresh token is valid.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRefresh'
+          description: ''
+  /api/v1/family:
+    get:
+      operationId: v1_family_retrieve
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Family'
+          description: ''
+    post:
+      operationId: v1_family_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FamilyCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FamilyCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FamilyCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Family'
+          description: ''
+    patch:
+      operationId: v1_family_partial_update
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedFamilyUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedFamilyUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedFamilyUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Family'
+          description: ''
+  /api/v1/family/invites:
+    post:
+      operationId: v1_family_invites_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InviteCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InviteCreateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invite'
+          description: ''
+  /api/v1/family/invites/accept:
+    post:
+      operationId: v1_family_invites_accept_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteAcceptRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InviteAcceptRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InviteAcceptRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Family'
+          description: ''
+  /api/v1/family/members:
+    post:
+      operationId: v1_family_members_create
+      description: Add a member who has no account (yet).
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MemberRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MemberRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+          description: ''
+  /api/v1/family/members/{id}:
+    patch:
+      operationId: v1_family_members_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMemberRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedMemberRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedMemberRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+          description: ''
+    delete:
+      operationId: v1_family_members_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/finance/summary:
+    get:
+      operationId: v1_finance_summary_retrieve
+      parameters:
+      - in: query
+        name: month
+        schema:
+          type: string
+          format: date
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Summary'
+          description: ''
+  /api/v1/finance/transactions:
+    get:
+      operationId: v1_finance_transactions_list
+      parameters:
+      - in: query
+        name: category
+        schema:
+          enum:
+          - food
+          - utilities
+          - health
+          - debt
+          - salary
+          - other
+          type: string
+          minLength: 1
+        description: |-
+          * `food` - Oziq-ovqat
+          * `utilities` - Kommunal
+          * `health` - Dorixona va salomatlik
+          * `debt` - Qarz
+          * `salary` - Maosh
+          * `other` - Boshqa
+      - in: query
+        name: member_id
+        schema:
+          type: integer
+      - in: query
+        name: month
+        schema:
+          type: string
+          format: date
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: type
+        schema:
+          enum:
+          - expense
+          - income
+          type: string
+          minLength: 1
+        description: |-
+          * `expense` - Xarajat
+          * `income` - Daromad
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTransactionList'
+          description: ''
+    post:
+      operationId: v1_finance_transactions_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransactionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TransactionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TransactionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transaction'
+          description: ''
+  /api/v1/finance/transactions/{id}:
+    get:
+      operationId: v1_finance_transactions_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transaction'
+          description: ''
+    patch:
+      operationId: v1_finance_transactions_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTransactionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedTransactionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedTransactionRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transaction'
+          description: ''
+    delete:
+      operationId: v1_finance_transactions_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/me:
+    get:
+      operationId: v1_me_retrieve
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+    patch:
+      operationId: v1_me_partial_update
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUserRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUserRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUserRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/v1/medications:
+    get:
+      operationId: v1_medications_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMedicationList'
+          description: ''
+    post:
+      operationId: v1_medications_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MedicationRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MedicationRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MedicationRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Medication'
+          description: ''
+  /api/v1/medications/{id}:
+    get:
+      operationId: v1_medications_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Medication'
+          description: ''
+    patch:
+      operationId: v1_medications_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMedicationRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedMedicationRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedMedicationRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Medication'
+          description: ''
+    delete:
+      operationId: v1_medications_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/medications/{id}/doses:
+    post:
+      operationId: v1_medications_doses_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DoseCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DoseCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DoseCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoseLog'
+          description: ''
+  /api/v1/medications/{id}/doses/{log_id}:
+    delete:
+      operationId: v1_medications_doses_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: log_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/medications/schedule:
+    get:
+      operationId: v1_medications_schedule_list
+      parameters:
+      - in: query
+        name: date
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: member_id
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Dose'
+          description: ''
+components:
+  schemas:
+    CategoryEnum:
+      enum:
+      - food
+      - utilities
+      - health
+      - debt
+      - salary
+      - other
+      type: string
+      description: |-
+        * `food` - Oziq-ovqat
+        * `utilities` - Kommunal
+        * `health` - Dorixona va salomatlik
+        * `debt` - Qarz
+        * `salary` - Maosh
+        * `other` - Boshqa
+    CategoryTotal:
+      type: object
+      properties:
+        category:
+          $ref: '#/components/schemas/CategoryEnum'
+        total:
+          type: integer
+      required:
+      - category
+      - total
+    Dose:
+      type: object
+      properties:
+        medication_id:
+          type: integer
+        member_id:
+          type: integer
+        name:
+          type: string
+        dosage:
+          type: string
+        meal_relation:
+          $ref: '#/components/schemas/MealRelationEnum'
+        date:
+          type: string
+          format: date
+        time:
+          type: string
+        status:
+          $ref: '#/components/schemas/DoseStatusEnum'
+        log_id:
+          type: integer
+          nullable: true
+      required:
+      - date
+      - dosage
+      - log_id
+      - meal_relation
+      - medication_id
+      - member_id
+      - name
+      - status
+      - time
+    DoseCreateRequest:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        time:
+          type: string
+          minLength: 1
+          maxLength: 5
+        status:
+          $ref: '#/components/schemas/DoseStatusEnum'
+      required:
+      - date
+      - status
+      - time
+    DoseLog:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        medication:
+          type: integer
+        date:
+          type: string
+          format: date
+        time:
+          type: string
+          maxLength: 5
+        status:
+          $ref: '#/components/schemas/DoseStatusEnum'
+        marked_by:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - date
+      - id
+      - marked_by
+      - medication
+      - status
+      - time
+    DoseStatusEnum:
+      enum:
+      - pending
+      - overdue
+      - taken
+      - skipped
+      type: string
+      description: |-
+        * `pending` - pending
+        * `overdue` - overdue
+        * `taken` - taken
+        * `skipped` - skipped
+    Family:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+        me:
+          type: integer
+          readOnly: true
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/Member'
+          readOnly: true
+      required:
+      - id
+      - me
+      - members
+      - name
+    FamilyCreateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        member_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required:
+      - member_name
+      - name
+    Invite:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 8
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        member:
+          type: integer
+          nullable: true
+        expires_at:
+          type: string
+          format: date-time
+      required:
+      - code
+      - expires_at
+      - role
+    InviteAcceptRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 8
+        member_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required:
+      - code
+      - member_name
+    InviteCreateRequest:
+      type: object
+      properties:
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        member_id:
+          type: integer
+    MealRelationEnum:
+      enum:
+      - before
+      - after
+      - any
+      type: string
+      description: |-
+        * `before` - Ovqatdan oldin
+        * `after` - Ovqatdan keyin
+        * `any` - Farqi yo'q
+    Medication:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        member_id:
+          type: integer
+        name:
+          type: string
+          maxLength: 150
+        dosage:
+          type: string
+          maxLength: 50
+        times:
+          type: array
+          items:
+            type: string
+            pattern: ^([01]\d|2[0-3]):[0-5]\d$
+          maxItems: 12
+          minItems: 1
+        meal_relation:
+          $ref: '#/components/schemas/MealRelationEnum'
+        stock_count:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        units_per_dose:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 1
+        low_stock_days:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          nullable: true
+        days_left:
+          type: integer
+          readOnly: true
+          nullable: true
+        low_stock:
+          type: boolean
+          readOnly: true
+      required:
+      - days_left
+      - id
+      - low_stock
+      - member_id
+      - name
+      - times
+    MedicationRequest:
+      type: object
+      properties:
+        member_id:
+          type: integer
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        dosage:
+          type: string
+          maxLength: 50
+        times:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            pattern: ^([01]\d|2[0-3]):[0-5]\d$
+          maxItems: 12
+          minItems: 1
+        meal_relation:
+          $ref: '#/components/schemas/MealRelationEnum'
+        stock_count:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        units_per_dose:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 1
+        low_stock_days:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - member_id
+      - name
+      - times
+    Member:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        monthly_limit:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        has_account:
+          type: boolean
+          readOnly: true
+      required:
+      - has_account
+      - id
+      - name
+      - role
+    MemberRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        monthly_limit:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+      required:
+      - name
+      - role
+    MemberTotal:
+      type: object
+      properties:
+        member_id:
+          type: integer
+        name:
+          type: string
+        expense:
+          type: integer
+        monthly_limit:
+          type: integer
+          nullable: true
+      required:
+      - expense
+      - member_id
+      - monthly_limit
+      - name
+    OTPRequestRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          minLength: 1
+          pattern: ^\+998\d{9}$
+      required:
+      - phone
+    OTPVerifyRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          minLength: 1
+          pattern: ^\+998\d{9}$
+        code:
+          type: string
+          minLength: 1
+          pattern: ^\d{6}$
+      required:
+      - code
+      - phone
+    PaginatedMedicationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Medication'
+    PaginatedTransactionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Transaction'
+    PatchedFamilyUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+    PatchedMedicationRequest:
+      type: object
+      properties:
+        member_id:
+          type: integer
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        dosage:
+          type: string
+          maxLength: 50
+        times:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            pattern: ^([01]\d|2[0-3]):[0-5]\d$
+          maxItems: 12
+          minItems: 1
+        meal_relation:
+          $ref: '#/components/schemas/MealRelationEnum'
+        stock_count:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+        units_per_dose:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 1
+        low_stock_days:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          nullable: true
+    PatchedMemberRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        monthly_limit:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+          nullable: true
+    PatchedTransactionRequest:
+      type: object
+      properties:
+        member_id:
+          type: integer
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        amount:
+          type: integer
+          maximum: 1000000000000
+          minimum: 1
+          format: int64
+        category:
+          $ref: '#/components/schemas/CategoryEnum'
+        payment_method:
+          $ref: '#/components/schemas/PaymentMethodEnum'
+        note:
+          type: string
+          maxLength: 200
+        occurred_at:
+          type: string
+          format: date-time
+        client_id:
+          type: string
+          format: uuid
+          nullable: true
+    PatchedUserRequest:
+      type: object
+      properties:
+        full_name:
+          type: string
+          maxLength: 100
+    PaymentMethodEnum:
+      enum:
+      - cash
+      - uzcard
+      - humo
+      type: string
+      description: |-
+        * `cash` - Naqd
+        * `uzcard` - Uzcard
+        * `humo` - Humo
+    RefreshRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+      required:
+      - refresh
+    RoleEnum:
+      enum:
+      - admin
+      - adult
+      - elder
+      - child
+      type: string
+      description: |-
+        * `admin` - Admin
+        * `adult` - To'liq huquqli
+        * `elder` - 70+ rejim
+        * `child` - Bola
+    Summary:
+      type: object
+      properties:
+        month:
+          type: string
+        income:
+          type: integer
+        expense:
+          type: integer
+        balance:
+          type: integer
+        by_category:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoryTotal'
+        by_member:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemberTotal'
+      required:
+      - balance
+      - by_category
+      - by_member
+      - expense
+      - income
+      - month
+    TokenPair:
+      type: object
+      properties:
+        access:
+          type: string
+        refresh:
+          type: string
+        is_new_user:
+          type: boolean
+        user:
+          $ref: '#/components/schemas/User'
+      required:
+      - access
+      - is_new_user
+      - refresh
+      - user
+    TokenRefresh:
+      type: object
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+      required:
+      - access
+      - refresh
+    TokenRefreshRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+      required:
+      - refresh
+    Transaction:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        member_id:
+          type: integer
+        created_by:
+          type: integer
+          readOnly: true
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        amount:
+          type: integer
+          maximum: 1000000000000
+          minimum: 1
+          format: int64
+        category:
+          $ref: '#/components/schemas/CategoryEnum'
+        payment_method:
+          $ref: '#/components/schemas/PaymentMethodEnum'
+        note:
+          type: string
+          maxLength: 200
+        occurred_at:
+          type: string
+          format: date-time
+        client_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - amount
+      - category
+      - created_by
+      - id
+      - type
+    TransactionRequest:
+      type: object
+      properties:
+        member_id:
+          type: integer
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        amount:
+          type: integer
+          maximum: 1000000000000
+          minimum: 1
+          format: int64
+        category:
+          $ref: '#/components/schemas/CategoryEnum'
+        payment_method:
+          $ref: '#/components/schemas/PaymentMethodEnum'
+        note:
+          type: string
+          maxLength: 200
+        occurred_at:
+          type: string
+          format: date-time
+        client_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - amount
+      - category
+      - type
+    TypeEnum:
+      enum:
+      - expense
+      - income
+      type: string
+      description: |-
+        * `expense` - Xarajat
+        * `income` - Daromad
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+        full_name:
+          type: string
+          maxLength: 100
+      required:
+      - id
+      - phone
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
