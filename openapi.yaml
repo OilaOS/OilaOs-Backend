@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: OilaOS API
-  version: 1.0.0
+  version: 1.1.0
 paths:
   /api/v1/auth/logout:
     post:
@@ -100,6 +100,50 @@ paths:
               schema:
                 $ref: '#/components/schemas/TokenRefresh'
           description: ''
+  /api/v1/devices:
+    post:
+      operationId: v1_devices_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DeviceRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DeviceRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/devices/unregister:
+    post:
+      operationId: v1_devices_unregister_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceRemoveRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DeviceRemoveRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DeviceRemoveRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/family:
     get:
       operationId: v1_family_retrieve
@@ -685,6 +729,58 @@ paths:
                 items:
                   $ref: '#/components/schemas/Dose'
           description: ''
+  /api/v1/notifications:
+    get:
+      operationId: v1_notifications_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: unread
+        schema:
+          type: boolean
+          default: false
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedNotificationList'
+          description: ''
+  /api/v1/notifications/{id}/read:
+    post:
+      operationId: v1_notifications_read_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/notifications/read-all:
+    post:
+      operationId: v1_notifications_read_all_create
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
 components:
   schemas:
     CategoryEnum:
@@ -713,6 +809,30 @@ components:
       required:
       - category
       - total
+    DeviceRemoveRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 512
+      required:
+      - token
+    DeviceRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 512
+        token_type:
+          $ref: '#/components/schemas/TokenTypeEnum'
+        platform:
+          $ref: '#/components/schemas/PlatformEnum'
+      required:
+      - platform
+      - token
+      - token_type
     Dose:
       type: object
       properties:
@@ -879,6 +999,18 @@ components:
           $ref: '#/components/schemas/RoleEnum'
         member_id:
           type: integer
+    KindEnum:
+      enum:
+      - dose_reminder
+      - dose_repeat
+      - dose_missed
+      - low_stock
+      type: string
+      description: |-
+        * `dose_reminder` - Doza vaqti
+        * `dose_repeat` - Takroriy eslatma
+        * `dose_missed` - Doza belgilanmadi
+        * `low_stock` - Dori tugayapti
     MealRelationEnum:
       enum:
       - before
@@ -928,6 +1060,8 @@ components:
           maximum: 9223372036854775807
           minimum: 0
           format: int64
+        notify_family:
+          type: boolean
         start_date:
           type: string
           format: date
@@ -987,6 +1121,8 @@ components:
           maximum: 9223372036854775807
           minimum: 0
           format: int64
+        notify_family:
+          type: boolean
         start_date:
           type: string
           format: date
@@ -1058,6 +1194,33 @@ components:
       - member_id
       - monthly_limit
       - name
+    Notification:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kind:
+          $ref: '#/components/schemas/KindEnum'
+        title:
+          type: string
+          maxLength: 150
+        body:
+          type: string
+          maxLength: 300
+        data: {}
+        created_at:
+          type: string
+          format: date-time
+        read_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - body
+      - id
+      - kind
+      - title
     OTPRequestRequest:
       type: object
       properties:
@@ -1104,6 +1267,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Medication'
+    PaginatedNotificationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
     PaginatedTransactionList:
       type: object
       required:
@@ -1172,6 +1358,8 @@ components:
           maximum: 9223372036854775807
           minimum: 0
           format: int64
+        notify_family:
+          type: boolean
         start_date:
           type: string
           format: date
@@ -1236,6 +1424,16 @@ components:
         * `cash` - Naqd
         * `uzcard` - Uzcard
         * `humo` - Humo
+    PlatformEnum:
+      enum:
+      - ios
+      - android
+      - web
+      type: string
+      description: |-
+        * `ios` - iOS
+        * `android` - Android
+        * `web` - Web
     RefreshRequest:
       type: object
       properties:
@@ -1317,6 +1515,14 @@ components:
           minLength: 1
       required:
       - refresh
+    TokenTypeEnum:
+      enum:
+      - fid
+      - token
+      type: string
+      description: |-
+        * `fid` - Firebase installation ID
+        * `token` - FCM registration token
     Transaction:
       type: object
       properties:

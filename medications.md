@@ -14,6 +14,7 @@
   "stock_count": 30,
   "units_per_dose": 1,
   "low_stock_days": 3,
+  "notify_family": true,
   "start_date": "2026-12-22",
   "end_date": null,
   "days_left": 15,
@@ -30,6 +31,7 @@
 | `stock_count` | Qutidagi dona; `null` — hisoblanmaydi |
 | `units_per_dose` | 1–100, default 1 |
 | `low_stock_days` | Necha kun qolganda ogohlantirish, default 3 |
+| `notify_family` | Doza 15 daqiqada belgilanmasa oilaga xabar berish, default `true` |
 | `start_date` | Default bugun |
 | `end_date` | `null` — muddatsiz |
 | `days_left`, `low_stock` | Faqat o'qish uchun; `stock_count` `null` bo'lsa `days_left` = `null` |
