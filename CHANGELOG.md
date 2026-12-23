@@ -1,5 +1,10 @@
 # O'zgarishlar
 
+## 2026-12-23 — 1.2.0
+- Yangi: dori qidirish va dorixona narxlari ([catalog.md](catalog.md)).
+- Yangi: dorixona kabineti, `pharmacy/*` ([pharmacies.md](pharmacies.md)).
+- Mavjud endpointlar o'zgarmadi.
+
 ## 2026-12-22 — 1.1.0
 - Yangi: `devices`, `devices/unregister`, `notifications`, `notifications/{id}/read`, `notifications/read-all` ([notifications.md](notifications.md)).
 - Dori obyektiga `notify_family` maydoni qo'shildi (default `true`).

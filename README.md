@@ -9,13 +9,15 @@ Frontend uchun to'liq API hujjati. Bu branchda kod yo'q, faqat hujjatlar.
 | [medications.md](medications.md) | Dorilar, kunlik jadval, doza belgilash |
 | [finance.md](finance.md) | Xarajat/daromad va oylik hisobot |
 | [notifications.md](notifications.md) | Push, dori eslatmalari, bildirishnomalar ro'yxati |
+| [catalog.md](catalog.md) | Dori qidirish, dorixonalardagi narxlar |
+| [pharmacies.md](pharmacies.md) | Dorixona kabineti: ro'yxatdan o'tish, filial, prays import |
 | [openapi.yaml](openapi.yaml) | OpenAPI 3 schema (client generatsiya qilish uchun) |
 | [CHANGELOG.md](CHANGELOG.md) | O'zgarishlar tarixi |
 
 ## Umumiy qoidalar
 
 - **Base URL (lokal):** `http://localhost:8000/api/v1/`. Server hali hech qayerga joylanmagan.
-- **Format:** JSON (`Content-Type: application/json`).
+- **Format:** JSON (`Content-Type: application/json`). Yagona istisno: prays fayli `multipart/form-data` bilan yuklanadi.
 - **URL oxirida `/` qo'yilmaydi.**
 - **Autentifikatsiya:** `Authorization: Bearer <access>`. Faqat `auth/otp/*` va `auth/token/refresh` ochiq.
 - **Vaqt:** ISO 8601, `Asia/Tashkent` (`+05:00`). Sana `YYYY-MM-DD`, doza vaqti `HH:MM`.
@@ -75,4 +77,4 @@ Qolgan ro'yxatlar (`medications/schedule`, oila a'zolari) sahifalanmaydi.
 
 ## Hali tayyor emas
 
-Eslatmani kechiktirish (snooze), kommunal, qarzlar, jamg'arma, kartalar balansi, dorixona, tibbiy arxiv, kalendar, OilaOS Plus obunasi. Firebase (push) va haqiqiy SMS yuborish ham hali ulanmagan: lokal serverda kod server logiga chiqadi.
+Eslatmani kechiktirish (snooze), kommunal, qarzlar, jamg'arma, kartalar balansi, dorini band qilish va yetkazish, dorilarni dorixona katalogiga bog'lash, tibbiy arxiv, kalendar, OilaOS Plus obunasi. Firebase (push) va haqiqiy SMS yuborish ham hali ulanmagan: lokal serverda kod server logiga chiqadi.
