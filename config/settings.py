@@ -35,6 +35,8 @@ INSTALLED_APPS = [
     "medications",
     "finance",
     "notifications",
+    "catalog",
+    "pharmacies",
 ]
 
 MIDDLEWARE = [
@@ -107,12 +109,16 @@ SIMPLE_JWT = {
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "OilaOS API",
-    "VERSION": "1.1.0",
+    "VERSION": "1.2.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
         "RoleEnum": "families.models.Member.Role",
         "DoseStatusEnum": "medications.models.DoseLog.Status",
+        "StaffRoleEnum": "pharmacies.models.Staff.Role",
+        "OrganizationStatusEnum": "pharmacies.models.Organization.Status",
+        "ImportStatusEnum": "pharmacies.models.PriceImport.Status",
+        "ImportRowStatusEnum": "pharmacies.models.ImportRow.Status",
     },
 }
 
