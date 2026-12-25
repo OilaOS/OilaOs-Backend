@@ -32,7 +32,7 @@ In development OTP codes and pushes are printed to the log.
 - Double-dose protection is a database unique constraint on `(medication, date, time)`; offline retries of transactions are deduplicated by `client_id`.
 - `Notification` rows are both the in-app list and the push outbox. The scheduler is idempotent through `dedupe_key`; it needs no Celery or Redis. `notifications.services.process(now=...)` takes the clock as an argument for tests.
 - **Pharmacy tenancy** is separate from families: `pharmacies.access.current_staff` and filtering by `staff.organization`. Pharmacy endpoints must never expose family data. Only approved, licensed organizations are public; editing reviewed fields returns one to `pending`.
-- **Price import is two steps** (check, then apply). Rows match exactly (barcode, pharmacy code, alias, full label) — never by similarity, because 5 mg and 50 mg must not meet. A file is a full price list: offers it omits go out of stock.
+- **Price import is two steps** (check, then apply). Rows match exactly (barcode, pharmacy code, alias, full label) — never by similarity, because 5 mg and 50 mg must not meet. A file is a full price list: offers it omits go out of stock. `catalog.text.search_key` (Latin/Cyrillic folding) is for search and suggestions only; matching stays on `normalize`. Changing its rules needs a migration that rebuilds `Product.search_text`.
 - Request bodies are JSON except the import upload. DRF reads an omitted boolean in form data as `False`, so give booleans that default to true an explicit `default`.
 - Money is whole so'm (integer). Time zone is `Asia/Tashkent`. URLs have no trailing slash, under `/api/v1/`.
 

@@ -1,6 +1,6 @@
 from django.db import models
 
-from .text import normalize
+from .text import normalize, search_key
 
 
 class Product(models.Model):
@@ -20,7 +20,7 @@ class Product(models.Model):
 
     # Derived in save(); never edited by hand.
     match_key = models.CharField(max_length=500, db_index=True, editable=False)
-    search_text = models.CharField(max_length=800, editable=False)
+    search_text = models.TextField(editable=False)
 
     class Meta:
         ordering = ["name", "id"]
@@ -31,7 +31,7 @@ class Product(models.Model):
     def save(self, *args, **kwargs):
         self.barcode = self.barcode or None  # "" would collide on the unique index
         self.match_key = normalize(self.label)
-        self.search_text = normalize(f"{self.label} {self.inn}")
+        self.search_text = search_key(f"{self.label} {self.inn}")
         super().save(*args, **kwargs)
 
     @property

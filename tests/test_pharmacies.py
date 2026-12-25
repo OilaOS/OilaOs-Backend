@@ -10,7 +10,7 @@ from openpyxl import Workbook
 
 from accounts.models import User
 from catalog.models import Product
-from catalog.text import normalize
+from catalog.text import normalize, search_key
 from pharmacies.models import Offer, Organization, PriceImport
 
 API = "/api/v1"
@@ -83,6 +83,34 @@ def test_normalize_keeps_strengths_apart():
     assert normalize("Бисопролол 2,5мг") == normalize("бисопролол 2.5 мг")
     assert normalize("Amlodipin 5 mg") != normalize("Amlodipin 50 mg")
     assert normalize("Amlodipin 2.5 mg") != normalize("Amlodipin 25 mg")
+
+
+@pytest.mark.parametrize(
+    "spellings",
+    [
+        ("Парацетамол", "paratsetamol", "Paracetamol"),
+        ("Амоксициллин", "amoksitsillin", "Amoxicillin"),
+        ("Цитрамон", "sitramon", "Citramon"),
+        ("Кальций", "kalsiy"),
+        ("Витамин С", "vitamin C"),
+        ("Йод", "yod"),
+        ("Но-шпа 40мг", "no-shpa 40 mg"),
+    ],
+)
+def test_search_key_joins_scripts(spellings):
+    assert len({search_key(s) for s in spellings}) == 1, [search_key(s) for s in spellings]
+
+
+def test_search_key_keeps_numbers():
+    assert search_key("500 мг №100") == "500 mg №100"
+
+
+@pytest.mark.parametrize("query", ["paratsetamol", "Paracetamol", "ПАРАЦЕТ", "paracetamol 500mg"])
+def test_search_finds_cyrillic_product_in_any_script(make_pharmacy, query):
+    product = make_product("Парацетамол", "500 мг")
+    client, _, _ = make_pharmacy()
+    found = client.get(f"{API}/catalog/products", {"q": query}).data["results"]
+    assert [p["id"] for p in found] == [product.pk]
 
 
 def test_import_then_user_finds_price(make_pharmacy):

@@ -2,7 +2,7 @@ from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import generics
 
-from catalog.text import normalize
+from catalog.text import search_key
 from pharmacies.services import public_offers
 
 from .models import Product
@@ -22,7 +22,7 @@ class ProductSearchView(generics.ListAPIView):
     def get_queryset(self):
         query = ProductSearchSerializer(data=self.request.query_params)
         query.is_valid(raise_exception=True)
-        words = normalize(query.validated_data["q"]).split()
+        words = search_key(query.validated_data["q"]).split()
         queryset = Product.objects.filter(is_active=True)
         for word in words:
             queryset = queryset.filter(search_text__contains=word)

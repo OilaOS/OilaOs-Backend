@@ -34,7 +34,7 @@ class OrganizationAdmin(admin.ModelAdmin):
 @admin.register(Offer)
 class OfferAdmin(admin.ModelAdmin):
     list_display = ["product", "branch", "price", "in_stock", "confirmed_at"]
-    search_fields = ["product__search_text", "branch__organization__name"]
+    search_fields = ["product__name", "branch__organization__name"]
     raw_id_fields = ["branch", "product"]
 
 

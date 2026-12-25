@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from catalog.models import Product, ProductAlias
-from catalog.text import normalize
+from catalog.text import normalize, search_key
 from core.errors import APIError
 
 from .files import column_indexes, parse_price, parse_quantity, read_table
@@ -292,14 +292,14 @@ def match_row(price_import, row, product):
 
 def suggest_products(name, limit=5):
     """Look-alikes for a person to choose from. Never applied automatically."""
-    words = [word for word in normalize(name).split() if len(word) > 2]
+    words = [word for word in search_key(name).split() if len(word) > 2]
     if not words:
         return []
     candidates = Product.objects.filter(is_active=True, search_text__contains=words[0])[:100]
-    target = normalize(name)
+    target = search_key(name)
     return sorted(
         candidates,
-        key=lambda p: SequenceMatcher(None, target, p.match_key).ratio(),
+        key=lambda p: SequenceMatcher(None, target, search_key(p.label)).ratio(),
         reverse=True,
     )[:limit]
 
