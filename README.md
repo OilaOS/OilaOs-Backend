@@ -10,7 +10,8 @@ Frontend uchun to'liq API hujjati. Bu branchda kod yo'q, faqat hujjatlar.
 | [finance.md](finance.md) | Xarajat/daromad va oylik hisobot |
 | [notifications.md](notifications.md) | Push, dori eslatmalari, bildirishnomalar ro'yxati |
 | [catalog.md](catalog.md) | Dori qidirish, dorixonalardagi narxlar |
-| [pharmacies.md](pharmacies.md) | Dorixona kabineti: ro'yxatdan o'tish, filial, prays import |
+| [reservations.md](reservations.md) | Dorini band qilish, "topolmadim" |
+| [pharmacies.md](pharmacies.md) | Dorixona kabineti: filial, prays import, band qilishlar, talab hisoboti, narx API |
 | [openapi.yaml](openapi.yaml) | OpenAPI 3 schema (client generatsiya qilish uchun) |
 | [CHANGELOG.md](CHANGELOG.md) | O'zgarishlar tarixi |
 
@@ -48,7 +49,7 @@ Modulga xos kodlar tegishli faylda.
 
 ## Sahifalash
 
-`GET medications`, `GET finance/transactions` va `GET notifications` sahifalanadi (50 tadan, `?page=2`):
+`GET medications`, `GET finance/transactions`, `GET notifications` va `GET reservations` sahifalanadi (50 tadan, `?page=2`):
 
 ```json
 {"count": 1, "next": null, "previous": null, "results": []}
@@ -77,4 +78,4 @@ Qolgan ro'yxatlar (`medications/schedule`, oila a'zolari) sahifalanmaydi.
 
 ## Hali tayyor emas
 
-Eslatmani kechiktirish (snooze), kommunal, qarzlar, jamg'arma, kartalar balansi, dorini band qilish va yetkazish, dorilarni dorixona katalogiga bog'lash, tibbiy arxiv, kalendar, OilaOS Plus obunasi. Firebase (push) va haqiqiy SMS yuborish ham hali ulanmagan: lokal serverda kod server logiga chiqadi.
+Eslatmani kechiktirish (snooze), kommunal, qarzlar, jamg'arma, kartalar balansi, dori yetkazish va onlayn to'lov, tibbiy arxiv, kalendar, OilaOS Plus obunasi. Firebase (push) va haqiqiy SMS yuborish ham hali ulanmagan: lokal serverda kod server logiga chiqadi.

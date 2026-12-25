@@ -48,11 +48,13 @@ Joriy a'zoning bildirishnomalari, yangilari birinchi, sahifalanadi. `unread` ixt
 | `dose_repeat` | +10 daqiqa, belgilanmagan bo'lsa | Dori ichuvchiga |
 | `dose_missed` | +15 daqiqa, belgilanmagan bo'lsa | `admin`/`adult` larga (dorida `notify_family: true` bo'lsa) |
 | `low_stock` | 09:00 dan keyin, kuniga bir marta | Dori ichuvchiga va `admin`/`adult` larga |
+| `reservation` | Dorixona band qilishni tasdiqlasa yoki rad etsa | Band qilgan a'zoga va dori kimniki bo'lsa o'shanga (`data.reservation_id`) |
+| `expiry` | 09:00 dan keyin: muddatga 30 kun qolganda bir marta, o'tgach yana bir marta | Dori ichuvchiga va `admin`/`adult` larga |
 
 Vaqtlar taxminiy (±30 soniya). 60 daqiqadan eski doza uchun eslatma yuborilmaydi.
 
 ## Push payload
 
-`title`, `body` va `data`. `data` dagi **hamma qiymat string**: `type`, `notification_id`, `medication_id`, hamda doza eslatmalarida `date`, `time`.
+`title`, `body` va `data`. `data` dagi **hamma qiymat string**: `type`, `notification_id`, `medication_id`, hamda doza eslatmalarida `date`, `time`. `low_stock` da dorixonalarda taklif bo'lsa `product_id` ham keladi: bosilganda `GET medications/refills` ni oching.
 
 Bosilganda: `date` va `time` bilan `POST medications/{medication_id}/doses` chaqiring (`medications.md`). "Keyinroq" tugmasi uchun server API'si hali yo'q; kerak bo'lsa client lokal eslatma qo'ysin.

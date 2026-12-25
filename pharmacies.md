@@ -119,6 +119,47 @@ Taklif 72 soatdan keyin "eskirgan" deb belgilanadi, 7 kundan keyin qidiruvdan ya
 
 `GET pharmacy/branches`, `staff`, `offers`, `imports` va `rows` sahifalanadi (50 tadan).
 
+## Band qilishlar
+
+- `GET pharmacy/reservations?status=pending&branch_id=1&code=048213` (hammasi ixtiyoriy)
+- `POST pharmacy/reservations/{id}/confirm` — dorini ajratib qo'ying; mijozga kod yuboriladi.
+- `POST pharmacy/reservations/{id}/reject`
+- `POST pharmacy/reservations/{id}/complete` — mijoz kodni aytib olib ketganda.
+
+Javobda `id, code, status, quantity, price, total, product, branch_id, created_at, expires_at`. Mijoz ma'lumoti **yo'q**. Javobsiz `pending` 24 soatda `expired` bo'ladi. Rad etish filialning ishonch balini pasaytiradi, `complete` oshiradi. Yangi band qilish haqida push yo'q: ro'yxatni vaqti-vaqti bilan so'rang.
+
+## Talab hisoboti: GET `pharmacy/demand`
+
+Faqat tasdiqlangan va litsenziyasi amaldagi dorixona.
+```json
+{
+  "upcoming": [{"product": { "...": "dori obyekti" }, "families": 15, "in_my_offers": false}],
+  "not_found_searches": [{"query": "ioqdori", "users": 10}]
+}
+```
+- `upcoming` — 7 kun ichida dorisi tugaydigan oilalar soni (butun tizim bo'yicha, hudud yo'q).
+- `not_found_searches` — 30 kunda topilmagan qidiruvlar. `query` soddalashtirilgan yozuvda (lotin, kichik harf).
+- 10 dan kam bo'lgan guruh ko'rsatilmaydi, sonlar 5 ga pastga yaxlitlanadi.
+
+## Narxlarni API orqali yuborish (1C va boshqa tizimlar)
+
+### Kalit (owner)
+- `POST pharmacy/api-keys` `{"name": "1C"}` → 201; javobdagi `key` **faqat bir marta** ko'rsatiladi.
+- `GET pharmacy/api-keys`, `DELETE pharmacy/api-keys/{id}` → 204. Ko'pi bilan 5 ta faol kalit.
+
+### POST `pharmacy/sync/prices`
+`Authorization: Api-Key <key>` (Bearer token bu yerda ishlamaydi).
+```json
+{
+  "branch_id": 1,
+  "full": false,
+  "items": [{"barcode": "4780000000002", "code": "A-5", "name": "Amlodipin 5 mg", "price": 21000, "quantity": 4}]
+}
+```
+- `items` 1–5000 ta; `price` majburiy, `barcode`/`code`/`name` dan kamida bittasi.
+- So'rov darhol qo'llanadi. Javob — import obyekti (`source: "api"`); moslanmaganlarni `pharmacy/imports/{id}/rows` dan ko'rib `match` qiling, keyingi yuborishda o'zi moslanadi.
+- `full: false` (default) — faqat yuborilganlar yangilanadi. `full: true` — ro'yxatda yo'qlar "mavjud emas" bo'ladi; yarmidan ko'pi yo'qolsa `409 too_many_removals`, tasdiqlash uchun `confirm_removals: true`.
+
 ## Xato kodlari
 
 | HTTP | code | Qachon |
@@ -138,3 +179,7 @@ Taklif 72 soatdan keyin "eskirgan" deb belgilanadi, 7 kundan keyin qidiruvdan ya
 | 409 | `import_already_applied` | Qo'llangan |
 | 409 | `import_outdated` | Yangiroq fayl qo'llangan |
 | 409 | `too_many_removals` | Tasdiq kerak |
+| 401 | `invalid_api_key` | Kalit noto'g'ri, o'chirilgan yoki dorixona bloklangan |
+| 409 | `too_many_api_keys` | 5 ta faol kalit bor |
+| 409 | `invalid_status` | Band qilish bu holatda o'zgarmaydi |
+| 403 | `not_approved` | Talab hisoboti faqat tasdiqlanganlarga |

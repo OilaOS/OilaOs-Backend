@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: OilaOS API
-  version: 1.2.0
+  version: 1.4.0
 paths:
   /api/v1/auth/logout:
     post:
@@ -100,6 +100,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/TokenRefresh'
           description: ''
+  /api/v1/catalog/offers/{id}/not-found:
+    post:
+      operationId: v1_catalog_offers_not_found_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/catalog/products:
     get:
       operationId: v1_catalog_products_list
@@ -179,6 +195,32 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedPublicOfferList'
+          description: ''
+  /api/v1/catalog/scan:
+    post:
+      operationId: v1_catalog_scan_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScanRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ScanRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ScanRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScanResult'
           description: ''
   /api/v1/devices:
     post:
@@ -783,6 +825,49 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/medications/refills:
+    get:
+      operationId: v1_medications_refills_list
+      parameters:
+      - in: query
+        name: lat
+        schema:
+          type: number
+          format: double
+          maximum: 90
+          minimum: -90
+      - in: query
+        name: lng
+        schema:
+          type: number
+          format: double
+          maximum: 180
+          minimum: -180
+      - in: query
+        name: sort
+        schema:
+          enum:
+          - price
+          - distance
+          type: string
+          default: price
+          minLength: 1
+        description: |-
+          * `price` - price
+          * `distance` - distance
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Refill'
+          description: ''
   /api/v1/medications/schedule:
     get:
       operationId: v1_medications_schedule_list
@@ -854,6 +939,74 @@ paths:
   /api/v1/notifications/read-all:
     post:
       operationId: v1_notifications_read_all_create
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/pharmacy/api-keys:
+    get:
+      operationId: v1_pharmacy_api_keys_list
+      description: Resolves the caller's pharmacy; a blocked one may read but not
+        change anything.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedApiKeyList'
+          description: ''
+    post:
+      operationId: v1_pharmacy_api_keys_create
+      description: Resolves the caller's pharmacy; a blocked one may read but not
+        change anything.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiKeyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ApiKeyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApiKeyRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiKeyCreated'
+          description: ''
+  /api/v1/pharmacy/api-keys/{id}:
+    delete:
+      operationId: v1_pharmacy_api_keys_destroy
+      description: Resolves the caller's pharmacy; a blocked one may read but not
+        change anything.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
       tags:
       - v1
       security:
@@ -962,6 +1115,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Branch'
+          description: ''
+  /api/v1/pharmacy/demand:
+    get:
+      operationId: v1_pharmacy_demand_retrieve
+      description: Resolves the caller's pharmacy; a blocked one may read but not
+        change anything.
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Demand'
           description: ''
   /api/v1/pharmacy/imports:
     get:
@@ -1294,6 +1463,124 @@ paths:
               schema:
                 $ref: '#/components/schemas/PharmacyProfile'
           description: ''
+  /api/v1/pharmacy/reservations:
+    get:
+      operationId: v1_pharmacy_reservations_list
+      description: Resolves the caller's pharmacy; a blocked one may read but not
+        change anything.
+      parameters:
+      - in: query
+        name: branch_id
+        schema:
+          type: integer
+      - in: query
+        name: code
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 6
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          enum:
+          - pending
+          - confirmed
+          - rejected
+          - cancelled
+          - completed
+          - expired
+          type: string
+          minLength: 1
+        description: |-
+          * `pending` - Kutilmoqda
+          * `confirmed` - Tasdiqlandi
+          * `rejected` - Rad etildi
+          * `cancelled` - Bekor qilindi
+          * `completed` - Olib ketildi
+          * `expired` - Muddati o'tdi
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPharmacyReservationList'
+          description: ''
+  /api/v1/pharmacy/reservations/{id}/complete:
+    post:
+      operationId: v1_pharmacy_reservations_complete_create
+      description: Resolves the caller's pharmacy; a blocked one may read but not
+        change anything.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PharmacyReservation'
+          description: ''
+  /api/v1/pharmacy/reservations/{id}/confirm:
+    post:
+      operationId: v1_pharmacy_reservations_confirm_create
+      description: Resolves the caller's pharmacy; a blocked one may read but not
+        change anything.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PharmacyReservation'
+          description: ''
+  /api/v1/pharmacy/reservations/{id}/reject:
+    post:
+      operationId: v1_pharmacy_reservations_reject_create
+      description: Resolves the caller's pharmacy; a blocked one may read but not
+        change anything.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PharmacyReservation'
+          description: ''
   /api/v1/pharmacy/staff:
     get:
       operationId: v1_pharmacy_staff_list
@@ -1362,8 +1649,170 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/pharmacy/sync/prices:
+    post:
+      operationId: v1_pharmacy_sync_prices_create
+      description: 'For the pharmacy''s own system: the API key is the only credential
+        accepted.'
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SyncRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SyncRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SyncRequest'
+        required: true
+      security:
+      - pharmacyApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceImport'
+          description: ''
+  /api/v1/reservations:
+    get:
+      operationId: v1_reservations_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedReservationList'
+          description: ''
+    post:
+      operationId: v1_reservations_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReserveRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReserveRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReserveRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+          description: ''
+  /api/v1/reservations/{id}/cancel:
+    post:
+      operationId: v1_reservations_cancel_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+          description: ''
 components:
   schemas:
+    ApiKey:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+        prefix:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_used_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - created_at
+      - id
+      - last_used_at
+      - name
+      - prefix
+    ApiKeyCreated:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+        prefix:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_used_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        key:
+          type: string
+          readOnly: true
+          description: Faqat bir marta ko'rsatiladi.
+      required:
+      - created_at
+      - id
+      - key
+      - last_used_at
+      - name
+      - prefix
+    ApiKeyRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required:
+      - name
     ApplyRequest:
       type: object
       properties:
@@ -1471,6 +1920,33 @@ components:
       required:
       - category
       - total
+    Demand:
+      type: object
+      properties:
+        upcoming:
+          type: array
+          items:
+            $ref: '#/components/schemas/DemandItem'
+        not_found_searches:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchDemand'
+      required:
+      - not_found_searches
+      - upcoming
+    DemandItem:
+      type: object
+      properties:
+        product:
+          $ref: '#/components/schemas/Product'
+        families:
+          type: integer
+        in_my_offers:
+          type: boolean
+      required:
+      - families
+      - in_my_offers
+      - product
     DeviceRemoveRequest:
       type: object
       properties:
@@ -1685,6 +2161,14 @@ components:
         * `matched` - Moslandi
         * `unmatched` - Moslanmadi
         * `error` - Xato
+    ImportSourceEnum:
+      enum:
+      - file
+      - api
+      type: string
+      description: |-
+        * `file` - Fayl
+        * `api` - API
     ImportStatusEnum:
       enum:
       - preview
@@ -1773,12 +2257,16 @@ components:
       - dose_repeat
       - dose_missed
       - low_stock
+      - expiry
+      - reservation
       type: string
       description: |-
         * `dose_reminder` - Doza vaqti
         * `dose_repeat` - Takroriy eslatma
         * `dose_missed` - Doza belgilanmadi
         * `low_stock` - Dori tugayapti
+        * `expiry` - Yaroqlilik muddati
+        * `reservation` - Band qilish
     MealRelationEnum:
       enum:
       - before
@@ -1797,6 +2285,14 @@ components:
           readOnly: true
         member_id:
           type: integer
+        product_id:
+          type: integer
+          nullable: true
+        product:
+          allOf:
+          - $ref: '#/components/schemas/Product'
+          readOnly: true
+          nullable: true
         name:
           type: string
           maxLength: 150
@@ -1837,6 +2333,10 @@ components:
           type: string
           format: date
           nullable: true
+        expiry_date:
+          type: string
+          format: date
+          nullable: true
         days_left:
           type: integer
           readOnly: true
@@ -1849,13 +2349,16 @@ components:
       - id
       - low_stock
       - member_id
-      - name
+      - product
       - times
     MedicationRequest:
       type: object
       properties:
         member_id:
           type: integer
+        product_id:
+          type: integer
+          nullable: true
         name:
           type: string
           minLength: 1
@@ -1898,9 +2401,12 @@ components:
           type: string
           format: date
           nullable: true
+        expiry_date:
+          type: string
+          format: date
+          nullable: true
       required:
       - member_id
-      - name
       - times
     Member:
       type: object
@@ -2129,6 +2635,29 @@ components:
         * `pending` - Tekshiruvda
         * `approved` - Tasdiqlangan
         * `blocked` - Bloklangan
+    PaginatedApiKeyList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiKey'
     PaginatedBranchList:
       type: object
       required:
@@ -2244,6 +2773,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Offer'
+    PaginatedPharmacyReservationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PharmacyReservation'
     PaginatedPriceImportList:
       type: object
       required:
@@ -2313,6 +2865,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PublicOffer'
+    PaginatedReservationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reservation'
     PaginatedStaffList:
       type: object
       required:
@@ -2402,6 +2977,9 @@ components:
       properties:
         member_id:
           type: integer
+        product_id:
+          type: integer
+          nullable: true
         name:
           type: string
           minLength: 1
@@ -2441,6 +3019,10 @@ components:
           type: string
           format: date
         end_date:
+          type: string
+          format: date
+          nullable: true
+        expiry_date:
           type: string
           format: date
           nullable: true
@@ -2547,6 +3129,53 @@ components:
       - organization
       - role
       - staff_id
+    PharmacyReservation:
+      type: object
+      description: 'What the pharmacy sees. Fields are listed one by one: no family,
+        member or phone.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          maxLength: 6
+        status:
+          $ref: '#/components/schemas/ReservationStatusEnum'
+        quantity:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        price:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        total:
+          type: integer
+          readOnly: true
+        product:
+          allOf:
+          - $ref: '#/components/schemas/Product'
+          readOnly: true
+        branch_id:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+      required:
+      - branch_id
+      - code
+      - expires_at
+      - id
+      - price
+      - product
+      - total
     PlatformEnum:
       enum:
       - ios
@@ -2568,6 +3197,8 @@ components:
         filename:
           type: string
           maxLength: 255
+        source:
+          $ref: '#/components/schemas/ImportSourceEnum'
         status:
           $ref: '#/components/schemas/ImportStatusEnum'
         created_at:
@@ -2698,6 +3329,10 @@ components:
           format: date-time
         is_stale:
           type: boolean
+        is_disputed:
+          type: boolean
+        trust_score:
+          type: integer
         above_max_price:
           type: boolean
         distance_km:
@@ -2729,6 +3364,7 @@ components:
       - confirmed_at
       - distance_km
       - id
+      - is_disputed
       - is_stale
       - latitude
       - license_number
@@ -2736,7 +3372,20 @@ components:
       - pharmacy
       - phone
       - price
+      - trust_score
       - working_hours
+    Refill:
+      type: object
+      properties:
+        medication:
+          $ref: '#/components/schemas/Medication'
+        offers:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicOffer'
+      required:
+      - medication
+      - offers
     RefreshRequest:
       type: object
       properties:
@@ -2745,6 +3394,104 @@ components:
           minLength: 1
       required:
       - refresh
+    Reservation:
+      type: object
+      description: What the family sees.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          maxLength: 6
+        status:
+          $ref: '#/components/schemas/ReservationStatusEnum'
+        quantity:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        price:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        total:
+          type: integer
+          readOnly: true
+        product:
+          allOf:
+          - $ref: '#/components/schemas/Product'
+          readOnly: true
+        medication_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        member_id:
+          type: integer
+          readOnly: true
+        pharmacy:
+          type: string
+          readOnly: true
+        branch:
+          type: string
+          readOnly: true
+        address:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+      required:
+      - address
+      - branch
+      - code
+      - expires_at
+      - id
+      - medication_id
+      - member_id
+      - pharmacy
+      - phone
+      - price
+      - product
+      - total
+    ReservationStatusEnum:
+      enum:
+      - pending
+      - confirmed
+      - rejected
+      - cancelled
+      - completed
+      - expired
+      type: string
+      description: |-
+        * `pending` - Kutilmoqda
+        * `confirmed` - Tasdiqlandi
+        * `rejected` - Rad etildi
+        * `cancelled` - Bekor qilindi
+        * `completed` - Olib ketildi
+        * `expired` - Muddati o'tdi
+    ReserveRequest:
+      type: object
+      properties:
+        offer_id:
+          type: integer
+        quantity:
+          type: integer
+          maximum: 10
+          minimum: 1
+          default: 1
+        medication_id:
+          type: integer
+          nullable: true
+      required:
+      - offer_id
     RoleEnum:
       enum:
       - admin
@@ -2764,6 +3511,45 @@ components:
           type: integer
       required:
       - product_id
+    ScanRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - code
+    ScanResult:
+      type: object
+      properties:
+        gtin:
+          type: string
+        expiry_date:
+          type: string
+          format: date
+          nullable: true
+        batch:
+          type: string
+        product:
+          allOf:
+          - $ref: '#/components/schemas/Product'
+          nullable: true
+      required:
+      - batch
+      - expiry_date
+      - gtin
+      - product
+    SearchDemand:
+      type: object
+      properties:
+        query:
+          type: string
+        users:
+          type: integer
+      required:
+      - query
+      - users
     Staff:
       type: object
       properties:
@@ -2826,6 +3612,48 @@ components:
       - expense
       - income
       - month
+    SyncItemRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 500
+        barcode:
+          type: string
+          maxLength: 32
+        code:
+          type: string
+          maxLength: 64
+        price:
+          type: integer
+          maximum: 999999999
+          minimum: 1
+        quantity:
+          type: integer
+          maximum: 999999999
+          minimum: 0
+          nullable: true
+      required:
+      - price
+    SyncRequest:
+      type: object
+      properties:
+        branch_id:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncItemRequest'
+        full:
+          type: boolean
+          default: false
+          description: 'true: ro''yxatda yo''q dorilar ''mavjud emas'' bo''ladi.'
+        confirm_removals:
+          type: boolean
+          default: false
+      required:
+      - branch_id
+      - items
     TokenPair:
       type: object
       properties:
@@ -2965,3 +3793,8 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+    pharmacyApiKey:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: '`Api-Key <kalit>`'
