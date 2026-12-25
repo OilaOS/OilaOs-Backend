@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 
 from .text import normalize, search_key
@@ -75,3 +76,16 @@ class ProductAlias(models.Model):
         if self.kind == self.Kind.NAME:
             self.value = normalize(self.value)
         super().save(*args, **kwargs)
+
+
+class SearchMiss(models.Model):
+    """A search that found nothing. Shown to pharmacies only as counts over many users."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    query = models.CharField(max_length=200)  # already folded by search_key
+    date = models.DateField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "query", "date"], name="one_miss_a_day")
+        ]

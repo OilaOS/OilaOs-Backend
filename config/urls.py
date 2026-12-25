@@ -11,6 +11,7 @@ api_v1 = [
     path("", include("notifications.urls")),
     path("", include("catalog.urls")),
     path("", include("pharmacies.urls")),
+    path("", include("reservations.urls")),
 ]
 
 urlpatterns = [

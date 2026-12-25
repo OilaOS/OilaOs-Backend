@@ -6,8 +6,11 @@ from datetime import datetime, time, timedelta
 from django.db import transaction
 from django.utils import timezone
 
+from catalog.models import SearchMiss
 from families.models import Member
 from medications.models import DoseLog, Medication
+from medications.services import offers_for
+from reservations.services import expire_stale
 
 from .models import Device, Notification
 from .push import DeviceGone, get_backend
@@ -18,13 +21,17 @@ REPEAT_AFTER = timedelta(minutes=10)
 ESCALATE_AFTER = timedelta(minutes=15)
 # A reminder older than this is noise: after scheduler downtime nothing stale is sent.
 STALE_AFTER = timedelta(minutes=60)
-LOW_STOCK_FROM = time(9, 0)
+DAILY_FROM = time(9, 0)  # stock and expiry notices do not wake anyone up
+EXPIRY_WARNING = timedelta(days=30)
+SEARCH_MISS_KEPT = timedelta(days=30)
 
 
 def process(now=None):
     now = timezone.localtime(now)
+    expire_stale()
+    SearchMiss.objects.filter(date__lt=now.date() - SEARCH_MISS_KEPT).delete()
     _create_dose_notifications(now)
-    _create_low_stock_notifications(now)
+    _create_cabinet_notifications(now)
     deliver_pending(now)
 
 
@@ -120,26 +127,54 @@ def _notify_dose(now, medication, date, dose_time, age):
             )
 
 
-def _create_low_stock_notifications(now):
-    if now.time() < LOW_STOCK_FROM:
+def _create_cabinet_notifications(now):
+    """Medicines at home: running out, or close to their expiry date."""
+    if now.time() < DAILY_FROM:
         return
-    for medication in _active_medications(now.date()):
-        days = medication.days_left
-        if days is None or days > medication.low_stock_days:
-            continue
+    today = now.date()
+    for medication in _active_medications(today):
         recipients = list(_managers(medication))
         if medication.member.user_id:
             recipients.append(medication.member)
-        for member in recipients:
-            _notify(
-                now,
-                member,
-                Notification.Kind.LOW_STOCK,
-                f"stock:{medication.pk}:{now.date()}",
-                f"{medication.member.name}: dori tugayapti",
-                f"{medication.name}: {medication.stock_count} dona qoldi.",
-                {"medication_id": medication.pk},
-            )
+        if medication.is_low_stock:
+            _notify_low_stock(now, medication, recipients)
+        if medication.expiry_date and medication.expiry_date - today <= EXPIRY_WARNING:
+            _notify_expiry(now, medication, recipients)
+
+
+def _notify_low_stock(now, medication, recipients):
+    body = f"{medication.name}: {medication.stock_count} dona qoldi."
+    data = {"medication_id": medication.pk}
+    # No price in the text: the server does not know where the family is.
+    if offers_for(medication):
+        body += " Dorixonalarda bor, narxlarni ko'ring."
+        data["product_id"] = medication.product_id
+    for member in recipients:
+        _notify(
+            now,
+            member,
+            Notification.Kind.LOW_STOCK,
+            f"stock:{medication.pk}:{now.date()}",
+            f"{medication.member.name}: dori tugayapti",
+            body,
+            data,
+        )
+
+
+def _notify_expiry(now, medication, recipients):
+    """Once when the date is near and once after it has passed."""
+    expired = medication.expiry_date < now.date()
+    state = "o'tgan" if expired else "tugayapti"
+    for member in recipients:
+        _notify(
+            now,
+            member,
+            Notification.Kind.EXPIRY,
+            f"{'expired' if expired else 'expiry'}:{medication.pk}:{medication.expiry_date}",
+            f"{medication.member.name}: dori muddati {state}",
+            f"{medication.name}: yaroqlilik muddati {medication.expiry_date:%d.%m.%Y}.",
+            {"medication_id": medication.pk},
+        )
 
 
 def deliver_pending(now):

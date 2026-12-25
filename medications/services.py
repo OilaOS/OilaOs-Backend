@@ -4,6 +4,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from core.errors import APIError
+from pharmacies.services import public_offers
 
 from .models import DoseLog, Medication
 
@@ -11,12 +12,29 @@ from .models import DoseLog, Medication
 def visible_medications(member):
     """Managers see the whole family's medicines; everyone else only their own."""
     # A removed member's medicines stay in the database but drop out of every schedule.
-    queryset = Medication.objects.filter(
+    queryset = Medication.objects.select_related("product").filter(
         family=member.family, is_active=True, member__is_active=True
     )
     if not member.is_manager:
         queryset = queryset.filter(member=member)
     return queryset.order_by("id")
+
+
+def offers_for(medication, location=None, sort="price"):
+    """Pharmacy offers for a linked medicine; the pharmacy never learns who asked."""
+    if medication.product is None or not medication.product.is_active:
+        return []
+    return public_offers(medication.product, location, sort)
+
+
+def refills(member, location=None, sort="price", limit=3):
+    """Medicines that are running out, each with the best places to buy it."""
+    today = timezone.localdate()
+    return [
+        {"medication": m, "offers": offers_for(m, location, sort)[:limit]}
+        for m in visible_medications(member)
+        if m.is_low_stock and (m.end_date is None or m.end_date >= today)
+    ]
 
 
 def daily_schedule(member, date, member_id=None):

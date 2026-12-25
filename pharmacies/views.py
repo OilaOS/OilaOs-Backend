@@ -8,8 +8,11 @@ from rest_framework.views import APIView
 
 from . import services
 from .access import current_staff, own_branch_or_400, require_not_blocked, require_owner
-from .models import Branch, ImportRow, Offer, PriceImport, Staff
+from .auth import ApiKeyAuthentication
+from .models import ApiKey, Branch, ImportRow, Offer, PriceImport, Staff
 from .serializers import (
+    ApiKeyCreatedSerializer,
+    ApiKeySerializer,
     ApplySerializer,
     BranchSerializer,
     ImportRowFilterSerializer,
@@ -24,6 +27,7 @@ from .serializers import (
     RowMatchSerializer,
     StaffCreateSerializer,
     StaffSerializer,
+    SyncSerializer,
 )
 
 
@@ -237,3 +241,42 @@ class ImportRowMatchView(StaffMixin, APIView):
         data = _validated(RowMatchSerializer, request.data).validated_data
         row = services.match_row(price_import, row, data["product"])
         return Response(ImportRowSerializer(row).data)
+
+
+class ApiKeyListView(StaffMixin, generics.ListAPIView):
+    serializer_class = ApiKeySerializer
+    queryset = ApiKey.objects.none()  # for schema generation only
+
+    def get_queryset(self):
+        require_owner(self.staff)
+        return ApiKey.objects.filter(organization=self.staff.organization, revoked_at__isnull=True)
+
+    @extend_schema(request=ApiKeySerializer, responses={201: ApiKeyCreatedSerializer})
+    def post(self, request):
+        require_owner(self.staff)
+        data = _validated(ApiKeySerializer, request.data).validated_data
+        key = services.create_api_key(self.staff.organization, request.user, data["name"])
+        return Response(ApiKeyCreatedSerializer(key).data, status=status.HTTP_201_CREATED)
+
+
+class ApiKeyDetailView(StaffMixin, APIView):
+    @extend_schema(responses={204: None})
+    def delete(self, request, pk):
+        require_owner(self.staff)
+        key = get_object_or_404(ApiKey, pk=pk, organization=self.staff.organization)
+        key.revoked_at = key.revoked_at or timezone.now()
+        key.save(update_fields=["revoked_at"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PriceSyncView(APIView):
+    """For the pharmacy's own system: the API key is the only credential accepted."""
+
+    authentication_classes = [ApiKeyAuthentication]
+
+    @extend_schema(request=SyncSerializer, responses=PriceImportSerializer)
+    def post(self, request):
+        data = dict(_validated(SyncSerializer, request.data).validated_data)
+        branch = own_branch_or_400(request.auth.organization, data.pop("branch_id"))
+        price_import = services.sync_prices(branch, request.user, **data)
+        return Response(PriceImportSerializer(price_import).data)

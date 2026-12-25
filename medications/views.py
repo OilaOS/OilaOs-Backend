@@ -5,6 +5,7 @@ from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from catalog.serializers import OfferQuerySerializer
 from core.errors import APIError
 from families.access import current_member
 
@@ -15,6 +16,7 @@ from .serializers import (
     DoseLogSerializer,
     DoseSerializer,
     MedicationSerializer,
+    RefillSerializer,
     ScheduleQuerySerializer,
 )
 
@@ -79,6 +81,18 @@ class ScheduleView(APIView):
             query.validated_data.get("member_id"),
         )
         return Response(DoseSerializer(doses, many=True).data)
+
+
+class RefillView(APIView):
+    @extend_schema(parameters=[OfferQuerySerializer], responses=RefillSerializer(many=True))
+    def get(self, request):
+        member = current_member(request)
+        query = OfferQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        items = services.refills(
+            member, query.validated_data["location"], query.validated_data["sort"]
+        )
+        return Response(RefillSerializer(items, many=True).data)
 
 
 class DoseCreateView(APIView):

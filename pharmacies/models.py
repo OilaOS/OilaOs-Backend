@@ -74,6 +74,10 @@ class Offer(models.Model):
 
 
 class PriceImport(models.Model):
+    class Source(models.TextChoices):
+        FILE = "file", "Fayl"
+        API = "api", "API"
+
     class Status(models.TextChoices):
         PREVIEW = "preview", "Tekshirilgan"
         APPLIED = "applied", "Qo'llangan"
@@ -83,6 +87,7 @@ class PriceImport(models.Model):
         settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
     )
     filename = models.CharField(max_length=255)
+    source = models.CharField(max_length=4, choices=Source, default=Source.FILE)
     status = models.CharField(max_length=7, choices=Status, default=Status.PREVIEW)
     created_at = models.DateTimeField(auto_now_add=True)
     applied_at = models.DateTimeField(null=True, blank=True)
@@ -110,3 +115,23 @@ class ImportRow(models.Model):
 
     class Meta:
         ordering = ["number"]
+
+
+class ApiKey(models.Model):
+    """Lets a pharmacy's own system (1C and the like) send prices. Only the hash is stored."""
+
+    organization = models.ForeignKey(
+        Organization, on_delete=models.CASCADE, related_name="api_keys"
+    )
+    name = models.CharField(max_length=100)
+    prefix = models.CharField(max_length=12)
+    key_hash = models.CharField(max_length=64, unique=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-id"]

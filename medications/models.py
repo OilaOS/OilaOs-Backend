@@ -11,6 +11,14 @@ class Medication(models.Model):
 
     family = models.ForeignKey(Family, on_delete=models.CASCADE, related_name="medications")
     member = models.ForeignKey(Member, on_delete=models.CASCADE, related_name="medications")
+    # Optional link to the catalog: it is what makes pharmacy offers possible.
+    product = models.ForeignKey(
+        "catalog.Product",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="medications",
+    )
     name = models.CharField(max_length=150)
     dosage = models.CharField(max_length=50, blank=True)
     times = models.JSONField()  # sorted list of "HH:MM", Asia/Tashkent
@@ -20,6 +28,7 @@ class Medication(models.Model):
     low_stock_days = models.PositiveSmallIntegerField(default=3)
     notify_family = models.BooleanField(default=True)  # tell managers about missed doses
     start_date = models.DateField()
+    expiry_date = models.DateField(null=True, blank=True)  # of the box at home
     end_date = models.DateField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -29,6 +38,11 @@ class Medication(models.Model):
         if self.stock_count is None or not self.times:
             return None
         return self.stock_count // (self.units_per_dose * len(self.times))
+
+    @property
+    def is_low_stock(self):
+        days = self.days_left
+        return days is not None and days <= self.low_stock_days
 
 
 class DoseLog(models.Model):

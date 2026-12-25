@@ -1,4 +1,5 @@
 import math
+import secrets
 from collections import defaultdict
 from datetime import timedelta
 from difflib import SequenceMatcher
@@ -11,9 +12,11 @@ from accounts.models import User
 from catalog.models import Product, ProductAlias
 from catalog.text import normalize, search_key
 from core.errors import APIError
+from reservations.trust import LOW_TRUST, branch_trust, disputed_offers
 
+from .auth import hash_key
 from .files import column_indexes, parse_price, parse_quantity, read_table
-from .models import ImportRow, Offer, Organization, PriceImport, Staff
+from .models import ApiKey, ImportRow, Offer, Organization, PriceImport, Staff
 
 STALE_AFTER = timedelta(hours=72)  # shown, but ranked below fresh offers
 HIDE_AFTER = timedelta(days=7)
@@ -68,6 +71,25 @@ def remove_staff(staff):
     if staff.role == Staff.Role.OWNER and [o.pk for o in owners] == [staff.pk]:
         raise APIError("last_owner", "Kamida bitta egasi qolishi kerak.", 409)
     staff.delete()
+
+
+MAX_API_KEYS = 5
+
+
+def create_api_key(organization, user, name):
+    active = ApiKey.objects.filter(organization=organization, revoked_at__isnull=True)
+    if active.count() >= MAX_API_KEYS:
+        raise APIError("too_many_api_keys", "Avval eski kalitlardan birini o'chiring.", 409)
+    key = f"oila_{secrets.token_urlsafe(32)}"
+    created = ApiKey.objects.create(
+        organization=organization,
+        created_by=user,
+        name=name,
+        prefix=key[:12],
+        key_hash=hash_key(key),
+    )
+    created.key = key  # returned once, never stored
+    return created
 
 
 # --- price list import ------------------------------------------------------
@@ -125,8 +147,8 @@ def _parse_row(number, cells, indexes):
         status=ImportRow.Status.UNMATCHED,
     )
     errors = []
-    if not row.name and not row.barcode:
-        errors.append("nom ham, shtrix-kod ham yo'q")
+    if not (row.name or row.barcode or row.code):
+        errors.append("nom, shtrix-kod yoki kod yo'q")
     if row.price is None:
         errors.append("narx noto'g'ri")
     if quantity := get("quantity"):
@@ -163,6 +185,38 @@ def _columns(headers, explicit, saved):
     return column_indexes(headers, {})
 
 
+def _store_import(branch, user, rows, **fields):
+    _find_products(branch.organization, rows)
+    _reject_duplicates(rows)
+    price_import = PriceImport.objects.create(branch=branch, created_by=user, **fields)
+    for row in rows:
+        row.price_import = price_import
+    ImportRow.objects.bulk_create(rows, batch_size=1000)
+    return price_import
+
+
+API_FIELDS = ("name", "barcode", "code", "price", "quantity")
+
+
+@transaction.atomic
+def sync_prices(branch, user, items, full=False, confirm_removals=False):
+    """Prices sent by the pharmacy's own system: checked and applied in one request."""
+    indexes = {field: i for i, field in enumerate(API_FIELDS)}
+    rows = []
+    for number, item in enumerate(items, start=1):
+        cells = ["" if item.get(f) is None else str(item[f]).strip() for f in API_FIELDS]
+        rows.append(_parse_row(number, cells, indexes))
+
+    price_import = _store_import(branch, user, rows, filename="API", source=PriceImport.Source.API)
+    if any(row.status == ImportRow.Status.MATCHED for row in rows):
+        return apply_import(price_import, confirm_removals, full=full)
+    # Nothing to change. It is still closed, so nobody can apply it as a full list later.
+    price_import.status = PriceImport.Status.APPLIED
+    price_import.applied_at = timezone.now()
+    price_import.save(update_fields=["status", "applied_at"])
+    return price_import
+
+
 @transaction.atomic
 def create_import(branch, user, upload, mapping):
     organization = branch.organization
@@ -170,15 +224,7 @@ def create_import(branch, user, upload, mapping):
     indexes = _columns(headers, mapping, organization.column_mapping)
 
     rows = [_parse_row(number, cells, indexes) for number, cells in table]
-    _find_products(organization, rows)
-    _reject_duplicates(rows)
-
-    price_import = PriceImport.objects.create(
-        branch=branch, created_by=user, filename=upload.name[-255:]
-    )
-    for row in rows:
-        row.price_import = price_import
-    ImportRow.objects.bulk_create(rows, batch_size=1000)
+    price_import = _store_import(branch, user, rows, filename=upload.name[-255:])
 
     organization.column_mapping = {field: headers[i] for field, i in indexes.items()}
     organization.save(update_fields=["column_mapping"])
@@ -214,7 +260,7 @@ def _lock_preview(price_import):
 
 
 @transaction.atomic
-def apply_import(price_import, confirm_removals=False):
+def apply_import(price_import, confirm_removals=False, full=True):
     price_import = _lock_preview(price_import)
     newer = PriceImport.objects.filter(
         branch=price_import.branch_id,
@@ -228,7 +274,8 @@ def apply_import(price_import, confirm_removals=False):
     if not rows:
         raise APIError("nothing_to_apply", "Moslangan qator yo'q.")
 
-    removed = _disappearing_offers(price_import)
+    # A partial update says nothing about the products it leaves out.
+    removed = _disappearing_offers(price_import) if full else Offer.objects.none()
     removed_count = removed.count()
     in_stock = Offer.objects.filter(branch=price_import.branch_id, in_stock=True).count()
     if removed_count * 2 > in_stock and not confirm_removals:
@@ -267,7 +314,9 @@ def apply_import(price_import, confirm_removals=False):
 @transaction.atomic
 def match_row(price_import, row, product):
     """A person picks the product; the choice is remembered for the next file."""
-    _lock_preview(price_import)
+    # API imports are applied at once; their leftovers are matched for the next sync.
+    if price_import.source != PriceImport.Source.API:
+        _lock_preview(price_import)
     if row.status == ImportRow.Status.ERROR:
         raise APIError("row_has_errors", "Qatorda xato bor, faylni tuzating.")
     if price_import.rows.filter(product=product).exclude(pk=row.pk).exists():
@@ -329,7 +378,11 @@ def public_offers(product, location=None, sort="price"):
             branch__organization__license_expires__gte=timezone.localdate(),
         )
     )
+    trust = branch_trust({offer.branch_id for offer in offers})
+    disputed = disputed_offers(offers)
     for offer in offers:
+        offer.trust_score = trust[offer.branch_id]
+        offer.is_disputed = offer.pk in disputed
         offer.is_stale = offer.confirmed_at < now - STALE_AFTER
         offer.above_max_price = bool(product.max_price and offer.price > product.max_price)
         offer.distance_km = None
@@ -339,6 +392,7 @@ def public_offers(product, location=None, sort="price"):
 
     def key(offer):
         first = offer.distance_km if sort == "distance" else offer.price
-        return (offer.is_stale, first, offer.price, offer.pk)
+        doubtful = offer.is_disputed or offer.trust_score < LOW_TRUST
+        return (offer.is_stale, doubtful, first, offer.price, offer.pk)
 
     return sorted(offers, key=key)

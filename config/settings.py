@@ -37,6 +37,7 @@ INSTALLED_APPS = [
     "notifications",
     "catalog",
     "pharmacies",
+    "reservations",
 ]
 
 MIDDLEWARE = [
@@ -109,7 +110,7 @@ SIMPLE_JWT = {
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "OilaOS API",
-    "VERSION": "1.2.0",
+    "VERSION": "1.4.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
@@ -119,6 +120,8 @@ SPECTACULAR_SETTINGS = {
         "OrganizationStatusEnum": "pharmacies.models.Organization.Status",
         "ImportStatusEnum": "pharmacies.models.PriceImport.Status",
         "ImportRowStatusEnum": "pharmacies.models.ImportRow.Status",
+        "ReservationStatusEnum": "reservations.models.Reservation.Status",
+        "ImportSourceEnum": "pharmacies.models.PriceImport.Source",
     },
 }
 

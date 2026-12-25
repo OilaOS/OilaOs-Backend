@@ -7,7 +7,16 @@ from catalog.models import Product
 from catalog.serializers import ProductSerializer
 
 from .files import FIELD_SYNONYMS
-from .models import Branch, ImportRow, Offer, Organization, PriceImport, Staff, tin_validator
+from .models import (
+    ApiKey,
+    Branch,
+    ImportRow,
+    Offer,
+    Organization,
+    PriceImport,
+    Staff,
+    tin_validator,
+)
 from .services import import_summary, suggest_products
 
 
@@ -123,6 +132,7 @@ class PriceImportSerializer(serializers.ModelSerializer):
             "id",
             "branch_id",
             "filename",
+            "source",
             "status",
             "created_at",
             "applied_at",
@@ -171,3 +181,36 @@ class RowMatchSerializer(serializers.Serializer):
     product_id = serializers.PrimaryKeyRelatedField(
         source="product", queryset=Product.objects.filter(is_active=True)
     )
+
+
+class ApiKeySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ApiKey
+        fields = ["id", "name", "prefix", "created_at", "last_used_at"]
+        read_only_fields = ["prefix", "last_used_at"]
+
+
+class ApiKeyCreatedSerializer(ApiKeySerializer):
+    key = serializers.CharField(read_only=True, help_text="Faqat bir marta ko'rsatiladi.")
+
+    class Meta(ApiKeySerializer.Meta):
+        fields = [*ApiKeySerializer.Meta.fields, "key"]
+
+
+class SyncItemSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=500, required=False, allow_blank=True)
+    barcode = serializers.CharField(max_length=32, required=False, allow_blank=True)
+    code = serializers.CharField(max_length=64, required=False, allow_blank=True)
+    price = serializers.IntegerField(min_value=1, max_value=999_999_999)
+    quantity = serializers.IntegerField(
+        min_value=0, max_value=999_999_999, required=False, allow_null=True
+    )
+
+
+class SyncSerializer(serializers.Serializer):
+    branch_id = serializers.IntegerField()
+    items = SyncItemSerializer(many=True, allow_empty=False, max_length=5000)
+    full = serializers.BooleanField(
+        default=False, help_text="true: ro'yxatda yo'q dorilar 'mavjud emas' bo'ladi."
+    )
+    confirm_removals = serializers.BooleanField(default=False)

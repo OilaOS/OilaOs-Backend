@@ -32,6 +32,8 @@ class Notification(models.Model):
         REPEAT = "dose_repeat", "Takroriy eslatma"
         ESCALATION = "dose_missed", "Doza belgilanmadi"
         LOW_STOCK = "low_stock", "Dori tugayapti"
+        EXPIRY = "expiry", "Yaroqlilik muddati"
+        RESERVATION = "reservation", "Band qilish"
 
     member = models.ForeignKey(Member, on_delete=models.CASCADE, related_name="notifications")
     kind = models.CharField(max_length=13, choices=Kind)

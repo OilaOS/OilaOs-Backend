@@ -1,10 +1,15 @@
+from datetime import timedelta
+
 import pytest
 from django.core.cache import cache
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from accounts.models import User
+from catalog.models import Product
 from families import services
 from families.models import Member
+from pharmacies.models import Branch, Offer, Organization
 
 
 @pytest.fixture(autouse=True)
@@ -37,3 +42,32 @@ def make_family(db):
         return result
 
     return make
+
+
+@pytest.fixture
+def product(db):
+    return Product.objects.create(
+        name="Amlodipin", strength="5 mg", form="tabletka", barcode="4780000000002"
+    )
+
+
+@pytest.fixture
+def offer(product):
+    organization = Organization.objects.create(
+        name="Namuna",
+        tin="123456789",
+        license_number="AA-1",
+        license_expires=timezone.localdate() + timedelta(days=365),
+        status=Organization.Status.APPROVED,
+    )
+    branch = Branch.objects.create(
+        organization=organization,
+        name="Markaz",
+        address="Toshkent",
+        phone="+998712000000",
+        latitude=41.3,
+        longitude=69.25,
+    )
+    return Offer.objects.create(
+        branch=branch, product=product, price=21000, confirmed_at=timezone.now()
+    )

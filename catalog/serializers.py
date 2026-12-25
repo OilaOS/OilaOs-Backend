@@ -37,7 +37,22 @@ class OfferQuerySerializer(serializers.Serializer):
             raise serializers.ValidationError("lat va lng birga yuboriladi.")
         if attrs["sort"] == "distance" and "lat" not in attrs:
             raise serializers.ValidationError("Masofa bo'yicha saralash uchun lat va lng kerak.")
+        # About 100 m: enough to rank branches, not enough to point at a home.
+        attrs["location"] = (
+            (round(attrs["lat"], 3), round(attrs["lng"], 3)) if "lat" in attrs else None
+        )
         return attrs
+
+
+class ScanSerializer(serializers.Serializer):
+    code = serializers.CharField(max_length=500, trim_whitespace=False)
+
+
+class ScanResultSerializer(serializers.Serializer):
+    gtin = serializers.CharField()
+    expiry_date = serializers.DateField(allow_null=True)
+    batch = serializers.CharField()
+    product = ProductSerializer(allow_null=True)
 
 
 class PublicOfferSerializer(serializers.Serializer):
@@ -47,6 +62,8 @@ class PublicOfferSerializer(serializers.Serializer):
     price = serializers.IntegerField()
     confirmed_at = serializers.DateTimeField()
     is_stale = serializers.BooleanField()
+    is_disputed = serializers.BooleanField()
+    trust_score = serializers.IntegerField()
     above_max_price = serializers.BooleanField()
     distance_km = serializers.FloatField(allow_null=True)
     pharmacy = serializers.CharField(source="branch.organization.name")

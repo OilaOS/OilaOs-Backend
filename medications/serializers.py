@@ -1,6 +1,9 @@
 from django.utils import timezone
 from rest_framework import serializers
 
+from catalog.models import Product
+from catalog.serializers import ProductSerializer, PublicOfferSerializer
+from core.errors import APIError
 from families.access import family_member_or_400
 
 from .models import DoseLog, Medication
@@ -8,6 +11,9 @@ from .models import DoseLog, Medication
 
 class MedicationSerializer(serializers.ModelSerializer):
     member_id = serializers.IntegerField()
+    product_id = serializers.IntegerField(required=False, allow_null=True)
+    product = ProductSerializer(read_only=True, allow_null=True)
+    name = serializers.CharField(max_length=150, required=False)
     times = serializers.ListField(
         child=serializers.RegexField(r"^([01]\d|2[0-3]):[0-5]\d$"), min_length=1, max_length=12
     )
@@ -21,6 +27,8 @@ class MedicationSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "member_id",
+            "product_id",
+            "product",
             "name",
             "dosage",
             "times",
@@ -31,16 +39,22 @@ class MedicationSerializer(serializers.ModelSerializer):
             "notify_family",
             "start_date",
             "end_date",
+            "expiry_date",
             "days_left",
             "low_stock",
         ]
 
     def get_low_stock(self, medication) -> bool:
-        days = medication.days_left
-        return days is not None and days <= medication.low_stock_days
+        return medication.is_low_stock
 
     def validate_member_id(self, value):
         return family_member_or_400(self.context["member"].family, value).pk
+
+    def validate_product_id(self, value):
+        current = getattr(self.instance, "product_id", None)
+        if value not in (None, current) and not Product.objects.filter(pk=value, is_active=True):
+            raise APIError("product_not_found", "Katalogda bunday dori yo'q.")
+        return value
 
     def validate_times(self, value):
         return sorted(set(value))
@@ -53,6 +67,12 @@ class MedicationSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"end_date": "Boshlanish sanasidan oldin."})
         if self.instance is None:
             attrs["start_date"] = start
+            if not attrs.get("name"):
+                product = Product.objects.filter(pk=attrs.get("product_id")).first()
+                if product is None:
+                    raise serializers.ValidationError({"name": "Dori nomi yoki product_id kerak."})
+                attrs["name"] = product.name[:150]
+                attrs.setdefault("dosage", product.strength[:50])
         return attrs
 
 
@@ -83,3 +103,8 @@ class DoseLogSerializer(serializers.ModelSerializer):
 class ScheduleQuerySerializer(serializers.Serializer):
     date = serializers.DateField(required=False)
     member_id = serializers.IntegerField(required=False)
+
+
+class RefillSerializer(serializers.Serializer):
+    medication = MedicationSerializer()
+    offers = PublicOfferSerializer(many=True)
