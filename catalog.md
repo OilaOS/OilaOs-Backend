@@ -4,7 +4,7 @@ Login qilgan har qanday foydalanuvchi uchun; oilada bo'lish shart emas.
 
 ## GET `catalog/products?q=amlodipin 5`
 
-`q` — kamida 2 belgi; savdo nomi va ta'sir etuvchi modda bo'yicha, barcha so'zlar qatnashishi kerak. Lotin va kirill yozuvi **bir-biriga o'girilmaydi**: katalogda qanday yozilgan bo'lsa, shunday qidiriladi. Sahifalanadi.
+`q` — kamida 2 belgi; savdo nomi va ta'sir etuvchi modda bo'yicha, barcha so'zlar qatnashishi kerak. Lotin, kirill va xalqaro yozuv **bir xil natija beradi** (`paratsetamol` = `Парацетамол` = `Paracetamol`), shuning uchun frontend so'zni o'girmasdan, foydalanuvchi yozganidek yuboradi. Imlo xatolari tuzatilmaydi. Sahifalanadi.
 
 ```json
 {
