@@ -1,5 +1,8 @@
 # O'zgarishlar
 
+## 2026-12-26
+- Test server ishga tushdi: `https://oila-api.thesofmebel.uz` ([README.md](README.md)). API o'zgarmadi.
+
 ## 2026-12-25 — 1.4.0
 - Yangi: dorini band qilish va "topolmadim" ([reservations.md](reservations.md)).
 - Takliflarda `trust_score` va `is_disputed` ([catalog.md](catalog.md)).

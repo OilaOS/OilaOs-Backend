@@ -1,6 +1,6 @@
 # Push bildirishnomalar va dori eslatmalari
 
-Push Firebase Cloud Messaging (FCM) orqali yuboriladi (iOS, Android, web). Frontendga o'sha Firebase loyihasining client sozlamalari kerak. **Firebase hali ulanmagan**: lokal serverda push faqat logga yoziladi, ro'yxat API'si (`notifications`) esa to'liq ishlaydi.
+Push Firebase Cloud Messaging (FCM) orqali yuboriladi (iOS, Android, web). Frontendga o'sha Firebase loyihasining client sozlamalari kerak. **Firebase hali ulanmagan**: test va lokal serverda push faqat logga yoziladi, ro'yxat API'si (`notifications`) esa to'liq ishlaydi.
 
 ## POST `devices` — qurilmani ro'yxatdan o'tkazish → **204**
 Login'dan keyin va FCM identifikatori o'zgarganda chaqiring.

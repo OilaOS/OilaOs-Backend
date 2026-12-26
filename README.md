@@ -17,13 +17,14 @@ Frontend uchun to'liq API hujjati. Bu branchda kod yo'q, faqat hujjatlar.
 
 ## Umumiy qoidalar
 
-- **Base URL (lokal):** `http://localhost:8000/api/v1/`. Server hali hech qayerga joylanmagan.
+- **Base URL (test server):** `https://oila-api.thesofmebel.uz/api/v1/`. Swagger: <https://oila-api.thesofmebel.uz/api/docs/>. Lokal: `http://localhost:8000/api/v1/`.
+- **Test server:** SMS hali yuborilmaydi. Kirish uchun `auth/otp/verify` ga beriladigan vaqtinchalik test kodini backend'dan so'rang (hujjatga yozilmaydi). Ma'lumotlar sinov uchun, haqiqiy shaxsiy ma'lumot kiritmang.
 - **Format:** JSON (`Content-Type: application/json`). Yagona istisno: prays fayli `multipart/form-data` bilan yuklanadi.
 - **URL oxirida `/` qo'yilmaydi.**
 - **Autentifikatsiya:** `Authorization: Bearer <access>`. Faqat `auth/otp/*` va `auth/token/refresh` ochiq.
 - **Vaqt:** ISO 8601, `Asia/Tashkent` (`+05:00`). Sana `YYYY-MM-DD`, doza vaqti `HH:MM`.
 - **Pul:** butun so'm (integer), tiyinsiz.
-- **CORS:** lokal serverda `http://localhost:3000` va `http://localhost:5173` ochiq; boshqa manzil kerak bo'lsa backendga ayting.
+- **CORS:** test va lokal serverda `http://localhost:3000` va `http://localhost:5173` ochiq; boshqa manzil kerak bo'lsa backendga ayting.
 
 ## Xatolar
 
@@ -78,4 +79,4 @@ Qolgan ro'yxatlar (`medications/schedule`, oila a'zolari) sahifalanmaydi.
 
 ## Hali tayyor emas
 
-Eslatmani kechiktirish (snooze), kommunal, qarzlar, jamg'arma, kartalar balansi, dori yetkazish va onlayn to'lov, tibbiy arxiv, kalendar, OilaOS Plus obunasi. Firebase (push) va haqiqiy SMS yuborish ham hali ulanmagan: lokal serverda kod server logiga chiqadi.
+Eslatmani kechiktirish (snooze), kommunal, qarzlar, jamg'arma, kartalar balansi, dori yetkazish va onlayn to'lov, tibbiy arxiv, kalendar, OilaOS Plus obunasi. Firebase (push) va haqiqiy SMS yuborish ham hali ulanmagan.
