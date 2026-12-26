@@ -1,6 +1,7 @@
 import secrets
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
@@ -35,6 +36,27 @@ def request_code(phone):
 
 def verify_code(phone, code):
     """Return (user, is_new_user). Only the latest code for a phone is valid."""
+    if not _is_test_code(phone, code):
+        _use_sent_code(phone, code)
+
+    user = User.objects.filter(phone=phone).first()
+    if user is None:
+        return User.objects.create_user(phone=phone), True
+    if not user.is_active:
+        raise APIError("user_inactive", "Hisob bloklangan.", 403)
+    return user, False
+
+
+def _is_test_code(phone, code):
+    """See OTP_TEST_CODE in settings. Staff accounts always need a real code."""
+    return (
+        bool(settings.OTP_TEST_CODE)
+        and constant_time_compare(code, settings.OTP_TEST_CODE)
+        and not User.objects.filter(phone=phone, is_staff=True).exists()
+    )
+
+
+def _use_sent_code(phone, code):
     # The error is raised after the atomic block so that the attempt counter is committed.
     with transaction.atomic():
         otp = OTPCode.objects.select_for_update().filter(phone=phone).order_by("-id").first()
@@ -52,10 +74,3 @@ def verify_code(phone, code):
             otp.save(update_fields=["used_at"])
     if error:
         raise error
-
-    user = User.objects.filter(phone=phone).first()
-    if user is None:
-        return User.objects.create_user(phone=phone), True
-    if not user.is_active:
-        raise APIError("user_inactive", "Hisob bloklangan.", 403)
-    return user, False

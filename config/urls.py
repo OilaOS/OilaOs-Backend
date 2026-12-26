@@ -19,8 +19,12 @@ urlpatterns = [
     path("api/v1/", include(api_v1)),
 ]
 
-if settings.DEBUG:
+if settings.API_DOCS:
     urlpatterns += [
-        path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
-        path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema")),
+        # authentication_classes=[]: a stale token in the browser must not hide the page.
+        path("api/schema/", SpectacularAPIView.as_view(authentication_classes=[]), name="schema"),
+        path(
+            "api/docs/",
+            SpectacularSwaggerView.as_view(url_name="schema", authentication_classes=[]),
+        ),
     ]

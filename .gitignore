@@ -1,11 +1,11 @@
-.venv/
+.venv*
 __pycache__/
 *.pyc
 db.sqlite3
 .env
 staticfiles/
-.pytest_cache/
-.ruff_cache/
+.pytest_cache*
+.ruff_cache*
 .DS_Store
 *service-account*.json
 *firebase-adminsdk*.json

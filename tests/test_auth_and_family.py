@@ -4,7 +4,7 @@ import pytest
 from rest_framework.test import APIClient
 
 from accounts import otp
-from accounts.models import OTPCode
+from accounts.models import OTPCode, User
 
 PHONE = "+998901234567"
 
@@ -87,3 +87,15 @@ def test_only_admin_manages_and_last_admin_stays(make_family):
     assert adult.post("/api/v1/family/invites", {"role": "adult"}).status_code == 403
     response = admin.delete(f"/api/v1/family/members/{admin_member.pk}")
     assert response.data["error"]["code"] == "last_admin"
+
+
+def test_test_code_is_off_unless_configured_and_never_opens_staff(db, settings):
+    client = APIClient()
+    body = {"phone": PHONE, "code": "123456"}
+    assert client.post("/api/v1/auth/otp/verify", body).status_code == 400
+
+    settings.OTP_TEST_CODE = "123456"
+    assert client.post("/api/v1/auth/otp/verify", body).status_code == 200
+
+    User.objects.filter(phone=PHONE).update(is_staff=True)
+    assert client.post("/api/v1/auth/otp/verify", body).status_code == 400

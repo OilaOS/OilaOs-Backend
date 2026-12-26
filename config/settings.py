@@ -42,6 +42,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",  # admin static files
     "django.contrib.sessions.middleware.SessionMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -99,6 +100,8 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 50,
     "DEFAULT_THROTTLE_RATES": {"otp": "20/hour"},
     "EXCEPTION_HANDLER": "core.errors.exception_handler",
+    # Behind a proxy the client address is the one the proxy appended, not what the client claims.
+    "NUM_PROXIES": env.int("NUM_PROXIES", default=None),
 }
 
 SIMPLE_JWT = {
@@ -107,6 +110,9 @@ SIMPLE_JWT = {
     "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": True,
 }
+
+# Swagger UI at /api/docs/. On by default only in development.
+API_DOCS = env.bool("API_DOCS", default=DEBUG)
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "OilaOS API",
@@ -126,8 +132,17 @@ SPECTACULAR_SETTINGS = {
 }
 
 SMS_BACKEND = env("SMS_BACKEND", default="accounts.sms.ConsoleSMSBackend")
-if not DEBUG and SMS_BACKEND == "accounts.sms.ConsoleSMSBackend":
+# A test server without an SMS provider may opt in: codes then appear in the server log.
+ALLOW_CONSOLE_SMS = env.bool("ALLOW_CONSOLE_SMS", default=False)
+if not (DEBUG or ALLOW_CONSOLE_SMS) and SMS_BACKEND == "accounts.sms.ConsoleSMSBackend":
     raise ImproperlyConfigured("ConsoleSMSBackend OTP kodlarini logga yozadi: faqat DEBUG uchun.")
+
+# Temporary, while no SMS provider is connected: this code signs in to any non-staff phone number.
+OTP_TEST_CODE = env("OTP_TEST_CODE", default="")
+if OTP_TEST_CODE and not (len(OTP_TEST_CODE) == 6 and OTP_TEST_CODE.isdigit()):
+    raise ImproperlyConfigured("OTP_TEST_CODE 6 ta raqam bo'lishi kerak.")
+if OTP_TEST_CODE and SMS_BACKEND != "accounts.sms.ConsoleSMSBackend":
+    raise ImproperlyConfigured("SMS ulangan: OTP_TEST_CODE ni o'chiring.")
 
 # FCMPushBackend needs FCM_CREDENTIALS_FILE: the Firebase service account JSON.
 PUSH_BACKEND = env("PUSH_BACKEND", default="notifications.push.ConsolePushBackend")
@@ -149,3 +164,4 @@ if not DEBUG:
     SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True)
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+    CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
